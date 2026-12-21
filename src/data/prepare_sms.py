@@ -149,13 +149,31 @@ def main():
         writer.writeheader()
         writer.writerows(all_rows)
     counts = {name: dict(Counter(str(r["label"]) for r in records)) for name, records in split.items()}
+    created_at = datetime.now(timezone.utc).isoformat()
+    files_sha256 = {name + ".csv": sha256(outdir / (name + ".csv")) for name in split}
+    policy = "test.csv is reserved for final evaluation only; do not train, tune, or select candidates with it."
+    test_ids = sorted(r["sample_id"] for r in split["test"])
+    test_ids_payload = "\n".join(test_ids) + ("\n" if test_ids else "")
+    test_lock = {
+        "dataset_version": outdir.name,
+        "locked_at_utc": created_at,
+        "test_split_file": "test.csv",
+        "test_rows": len(split["test"]),
+        "test_class_counts": counts["test"],
+        "test_csv_sha256": files_sha256["test.csv"],
+        "test_sample_ids_sha256": hashlib.sha256(test_ids_payload.encode("utf-8")).hexdigest(),
+        "test_sample_ids": test_ids,
+        "policy": policy,
+    }
+    lock_path = outdir / "test_lock.json"
+    lock_path.write_text(json.dumps(test_lock, ensure_ascii=False, indent=2), encoding="utf-8")
     manifest = {
         "dataset_version": outdir.name,
         "source_name": args.source_name,
         "source_url": args.source_url,
         "license_or_terms": args.license,
         "input_file_sha256": sha256(src),
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "created_at_utc": created_at,
         "seed": args.seed,
         "split_ratio_target": {"train": 0.70, "val": 0.15, "test": 0.15},
         "rows_after_cleaning": len(clean),
@@ -164,16 +182,19 @@ def main():
         "duplicate_rows_removed": duplicate_count,
         "class_counts_by_split": counts,
         "split_rows": {k: len(v) for k, v in split.items()},
-        "locked_test_policy": "test.csv is reserved for final evaluation only; do not train, tune, or select candidates with it.",
+        "locked_test_policy": policy,
         "cleaning_policy": "trim outer whitespace; remove empty and exact normalized duplicates; preserve URLs, digits, punctuation, emoji, and internal text.",
-        "files_sha256": {name + ".csv": sha256(outdir / (name + ".csv")) for name in split}
+        "files_sha256": files_sha256,
+        "test_lock_file": "test_lock.json",
+        "test_lock_sha256": sha256(lock_path),
+        "test_sample_ids_sha256": test_lock["test_sample_ids_sha256"]
     }
     (outdir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print("快照生成完成：{}".format(outdir))
     print("保留 {} 条；空行 {} 条；重复 {} 条".format(len(clean), empty_count, duplicate_count))
     print("切分：{}".format(manifest["split_rows"]))
     print("类别计数：{}".format(counts))
-    print("请检查 manifest.json 后将 test.csv 锁定为只评估数据。")
+    print("请检查 manifest.json 和 test_lock.json 后将 test.csv 锁定为只评估数据。")
 
 
 if __name__ == "__main__":

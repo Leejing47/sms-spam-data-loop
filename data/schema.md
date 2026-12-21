@@ -22,3 +22,40 @@
 
 只去空文本、首尾空白和完全重复项。不要删除 URL、号码、数字、标点、大小写、表情或特殊字符；它们可能是垃圾短信的重要特征。若另做规范化实验，应保留原始列并把处理方法记录到配置中。
 
+## 数据版本清单字段（`manifest.json`）
+
+每个 `data/snapshots/data_vNNN/` 目录内的 `manifest.json` 记录：
+
+| 字段 | 含义 |
+|---|---|
+| `dataset_version` | 版本号，取快照目录名，如 `data_v001` |
+| `source_name`、`source_url`、`license_or_terms` | 数据集名称、下载页、许可或使用条款 |
+| `input_file_sha256` | 输入原始文件 SHA-256 |
+| `created_at_utc` | 生成时间（UTC，ISO 8601） |
+| `seed` | 切分随机种子（当前固定为 42） |
+| `split_ratio_target` | 目标切分比例（70%/15%/15%） |
+| `rows_after_cleaning` | 清洗去重后的样本数 |
+| `rows_before_deduplication` | 去重前的非空样本数 |
+| `empty_rows_removed`、`duplicate_rows_removed` | 空文本数与完全重复数 |
+| `class_counts_by_split` | 各 split 中标签 `0`/`1` 的样本数 |
+| `split_rows` | 各 split 的样本数 |
+| `files_sha256` | `train.csv`、`val.csv`、`test.csv` 的文件 SHA-256 |
+| `test_lock_file`、`test_lock_sha256` | 锁定记录文件名及其文件 SHA-256 |
+| `test_sample_ids_sha256` | 测试集 `sample_id` 列表哈希（见下） |
+| `cleaning_policy`、`locked_test_policy` | 清洗与锁定测试集策略说明 |
+
+## 锁定测试集记录字段（`test_lock.json`）
+
+| 字段 | 含义 |
+|---|---|
+| `dataset_version` | 对应的数据版本 |
+| `locked_at_utc` | 锁定记录生成时间（UTC） |
+| `test_split_file` | 测试集文件名，固定为 `test.csv` |
+| `test_rows`、`test_class_counts` | 测试集样本数及各类别数量 |
+| `test_csv_sha256` | `test.csv` 文件 SHA-256，与 `manifest.json` 中一致 |
+| `test_sample_ids` | 测试集全部 `sample_id`，按字典序排序 |
+| `test_sample_ids_sha256` | 将排序后的 `sample_id` 每行一个、UTF-8 编码、末尾加换行后计算 SHA-256 |
+| `policy` | 锁定测试集的使用规则 |
+
+测试集 ID 和哈希用于确认“测试集没有被替换或混入训练集”；若需新增样本，按 `README.md` 的版本规则新建 `data_v002`，不要改写 `data_v001` 的锁定记录。
+
