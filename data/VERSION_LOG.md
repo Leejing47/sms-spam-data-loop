@@ -5,28 +5,33 @@
 ## 版本规则
 
 - 每个版本使用独立目录 `data/snapshots/data_vNNN/`，生成后不覆写。
-- 首个版本 `data_v001` 必须在数据来源、许可和隐私核查完成后生成。
+- 首个版本 `data_v001` 已在确认数据来源、许可和隐私风险后生成。
 - 新增反馈或样本时新建 `data_v002`，保留旧版本及其锁定测试集；默认新样本只进入 train/val 候选，不得混入旧测试集。
 - 若必须更换测试集，应另建全新测试集版本并写明原因，不能把旧测试集样本用于训练或调参。
 - `test.csv` 只用于最终评估；`test_lock.json` 记录测试集 ID 与哈希，`manifest.json` 记录其哈希。
+- 由于原始短信含个人信息，`data/raw/` 和快照中的文本 CSV 只在本地保存；GitHub 只提交清单、哈希、测试集 ID 列表和聚合统计图。
 
 ## 版本总表
 
-| 版本 | 生成时间（UTC） | 数据来源/许可 | 清洗后样本 | train/val/test | test.csv SHA256 | test_lock SHA256 | 状态/变更说明 |
+| 版本 | 生成时间（UTC） | 数据来源 / 许可 | 清洗后样本（正常/垃圾） | train/val/test | test.csv SHA256 | test_lock SHA256 | 状态/变更说明 |
 |---|---|---|---|---|---|---|---|
-| `data_v001` | 待生成 | 待确认 | 待生成 | 待生成 | 待生成 | 待生成 | 数据来源确认后生成首个版本 |
+| `data_v001` | 2026-12-21T14:55:28.223121+00:00 | `intelli-zen/spam_detect:spam_message_lr`；Apache-2.0（Hugging Face 数据卡；上游未见 LICENSE） | 7,760（3,220 / 4,540） | 5,432 / 1,164 / 1,164 | `31ba750f1ce85e813a8fc79ff49a5c2959157de91ec30e8d882b6fb97293ee34` | `09c8e94c0b260df8a64c9ab51a87fe841a35c18b4c2ba5eb5e3b46537b61ff70` | 首个版本；原始文件 SHA256 `ade19775…93ef863`；移除空文本 44、重复行 3,164、标签冲突组 1 个（5 行）；测试集已锁定 |
 
-## 锁定测试集记录
+清洗过程明细见 `data/snapshots/data_v001/manifest.json`；来源与许可记录见 `data/source_record.md`；复现步骤见 `data/snapshots/data_v001/README.md`。
+
+## 锁定测试集记录（`data_v001`）
 
 | 字段 | 值 |
 |---|---|
-| 当前锁定版本 | `data_v001`（尚未生成） |
-| 锁定记录文件 | `data/snapshots/data_v001/test_lock.json`（待生成） |
-| 测试集文件 | `data/snapshots/data_v001/test.csv`（待生成） |
-| 测试集 sample_id 排序列表 SHA256 | 待生成 |
-| test.csv SHA256 | 待生成 |
-| 锁定时间（UTC） | 待生成 |
-| 规则 | 测试集不参与训练、调参、主动选样或人工选样；仅用于最终报告评估 |
-| 变更记录 | 尚无；首个版本生成后补充 |
+| 锁定版本 | `data_v001` |
+| 锁定记录文件 | `data/snapshots/data_v001/test_lock.json` |
+| 测试集文件 | `data/snapshots/data_v001/test.csv`（本机保存，Git 忽略） |
+| 测试集样本数 | 1,164（正常 483 / 垃圾 681） |
+| 测试集 `sample_id` 排序列表 SHA256 | `7fc36baa6c5823fbc3eec0ae3a9269afecf580cc79c90bfc29c6724a3bd26064` |
+| `test.csv` SHA256 | `31ba750f1ce85e813a8fc79ff49a5c2959157de91ec30e8d882b6fb97293ee34` |
+| `test_lock.json` SHA256 | `09c8e94c0b260df8a64c9ab51a87fe841a35c18b4c2ba5eb5e3b46537b61ff70` |
+| 锁定时间（UTC） | 2026-12-21T14:55:28.223121+00:00 |
+| 规则 | 测试集不参与训练、调参、主动选样、随机补样或人工选样；仅用于最终报告评估 |
+| 变更记录 | 初始锁定；无后续修改 |
 
-生成 `data_v001` 后，将 `manifest.json` 与 `test_lock.json` 中的真实数值填入上表，不填写任何示例数字。
+> 复现时生成的 `locked_at_utc` 会不同，因此新生成的 `test_lock.json` 文件哈希会不同；应核对其中的 `test_csv_sha256`、`test_sample_ids_sha256` 和 `test_sample_ids` 列表，以及 `manifest.json` 中除时间字段外的各项统计与哈希。

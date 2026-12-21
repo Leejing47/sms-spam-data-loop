@@ -22,21 +22,25 @@
 
 只去空文本、首尾空白和完全重复项。不要删除 URL、号码、数字、标点、大小写、表情或特殊字符；它们可能是垃圾短信的重要特征。若另做规范化实验，应保留原始列并把处理方法记录到配置中。
 
+同一规范化文本出现不同标签时，脚本默认报错并中止（`--label-conflict error`）。人工无法判定时可用 `--label-conflict drop` 丢弃该文本的全部行，并在 `manifest.json` 中记录丢弃的组数和行数；不得在未记录的情况下静默修改标签。
+
 ## 数据版本清单字段（`manifest.json`）
 
 每个 `data/snapshots/data_vNNN/` 目录内的 `manifest.json` 记录：
 
 | 字段 | 含义 |
 |---|---|
-| `dataset_version` | 版本号，取快照目录名，如 `data_v001` |
+| `dataset_version` | 版本号，默认取快照目录名（如 `data_v001`）；可用 `--dataset-version` 指定，便于在本地新目录复现同一版本 |
 | `source_name`、`source_url`、`license_or_terms` | 数据集名称、下载页、许可或使用条款 |
 | `input_file_sha256` | 输入原始文件 SHA-256 |
 | `created_at_utc` | 生成时间（UTC，ISO 8601） |
 | `seed` | 切分随机种子（当前固定为 42） |
 | `split_ratio_target` | 目标切分比例（70%/15%/15%） |
-| `rows_after_cleaning` | 清洗去重后的样本数 |
-| `rows_before_deduplication` | 去重前的非空样本数 |
-| `empty_rows_removed`、`duplicate_rows_removed` | 空文本数与完全重复数 |
+| `rows_after_cleaning` | 去除空文本、完全重复和标签冲突组后的样本数 |
+| `rows_before_deduplication` | 去重前的非空行数（已排除空文本） |
+| `empty_rows_removed`、`duplicate_rows_removed` | 空文本数；完全重复行数（标签冲突组已先整组移除，不计入此数） |
+| `label_conflict_policy` | 标签冲突处理方式：`error` 或 `drop` |
+| `label_conflict_groups_removed`、`label_conflict_rows_removed` | 被整组丢弃的标签冲突文本组数及其总行数 |
 | `class_counts_by_split` | 各 split 中标签 `0`/`1` 的样本数 |
 | `split_rows` | 各 split 的样本数 |
 | `files_sha256` | `train.csv`、`val.csv`、`test.csv` 的文件 SHA-256 |

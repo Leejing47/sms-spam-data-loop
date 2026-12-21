@@ -1,0 +1,50 @@
+{
+  "dataset_version": "data_v001",
+  "source_name": "intelli-zen/spam_detect:spam_message_lr",
+  "source_url": "https://huggingface.co/datasets/intelli-zen/spam_detect",
+  "license_or_terms": "Apache-2.0 (Hugging Face dataset card; revision 27bb1fd9ffe94caa0625426a22a1e863fa72ef23; upstream x-hacker/SpamMessagesLR has no LICENSE file found)",
+  "input_file_sha256": "ade197753c9d391530c019dc1ccf39add26fea13c9119fa13f9600d4d93ef863",
+  "created_at_utc": "2026-12-21T14:55:28.223121+00:00",
+  "seed": 42,
+  "split_ratio_target": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "rows_after_cleaning": 7760,
+  "rows_before_deduplication": 10929,
+  "empty_rows_removed": 44,
+  "duplicate_rows_removed": 3164,
+  "label_conflict_policy": "drop",
+  "label_conflict_groups_removed": 1,
+  "label_conflict_rows_removed": 5,
+  "class_counts_by_split": {
+    "train": {
+      "0": 2254,
+      "1": 3178
+    },
+    "val": {
+      "0": 483,
+      "1": 681
+    },
+    "test": {
+      "0": 483,
+      "1": 681
+    }
+  },
+  "split_rows": {
+    "train": 5432,
+    "val": 1164,
+    "test": 1164
+  },
+  "locked_test_policy": "test.csv is reserved for final evaluation only; do not train, tune, or select candidates with it.",
+  "cleaning_policy": "trim outer whitespace; remove empty and exact normalized duplicates; preserve URLs, digits, punctuation, emoji, and internal text.",
+  "files_sha256": {
+    "train.csv": "f445f7872f7efc25e9f130d2eb3a73be310749453ee28f0300a2eec3eba831ca",
+    "val.csv": "53e74d165454278641988d5444190ccb2b3d1e55536d70d15c2e8856c0027c03",
+    "test.csv": "31ba750f1ce85e813a8fc79ff49a5c2959157de91ec30e8d882b6fb97293ee34"
+  },
+  "test_lock_file": "test_lock.json",
+  "test_lock_sha256": "09c8e94c0b260df8a64c9ab51a87fe841a35c18b4c2ba5eb5e3b46537b61ff70",
+  "test_sample_ids_sha256": "7fc36baa6c5823fbc3eec0ae3a9269afecf580cc79c90bfc29c6724a3bd26064"
+}
