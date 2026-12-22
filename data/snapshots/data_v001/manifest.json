@@ -45,6 +45,6 @@
     "test.csv": "31ba750f1ce85e813a8fc79ff49a5c2959157de91ec30e8d882b6fb97293ee34"
   },
   "test_lock_file": "test_lock.json",
-  "test_lock_sha256": "09c8e94c0b260df8a64c9ab51a87fe841a35c18b4c2ba5eb5e3b46537b61ff70",
+  "test_lock_sha256": "6855c51d1d4ad1faabf3a03444591399e240aa14ab1194abb6404aaf3a9d202a",
   "test_sample_ids_sha256": "7fc36baa6c5823fbc3eec0ae3a9269afecf580cc79c90bfc29c6724a3bd26064"
 }

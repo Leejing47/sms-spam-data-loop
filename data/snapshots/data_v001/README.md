@@ -70,7 +70,9 @@
 | `val.csv` | `53e74d165454278641988d5444190ccb2b3d1e55536d70d15c2e8856c0027c03` |
 | `test.csv` | `31ba750f1ce85e813a8fc79ff49a5c2959157de91ec30e8d882b6fb97293ee34` |
 | 测试集 `sample_id` 排序列表 | `7fc36baa6c5823fbc3eec0ae3a9269afecf580cc79c90bfc29c6724a3bd26064` |
-| 首版 `test_lock.json` 文件本身 | `09c8e94c0b260df8a64c9ab51a87fe841a35c18b4c2ba5eb5e3b46537b61ff70` |
+| 首版 `test_lock.json` 文件本身 | `6855c51d1d4ad1faabf3a03444591399e240aa14ab1194abb6404aaf3a9d202a` |
+
+> 快照 JSON 使用 LF 换行（根目录 `.gitattributes` 固定）。2026-12-22 的元数据修正只统一了 JSON 换行：修正前 Windows 工作区 CRLF 文件的 `test_lock.json` SHA256 为 `09c8e94c…`，Git 中 LF 文件的实际 SHA256 为 `6855c51d…`（见上表）；`test.csv`、测试集 `sample_id` 列表和 `test_sample_ids_sha256` 均未改变。
 
 ## 锁定规则
 

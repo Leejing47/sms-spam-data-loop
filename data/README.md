@@ -25,6 +25,8 @@ docs/feedback_review_flow.md
 
 只提交自己负责的文件；如果仓库已经有类似文件，先比较内容再合并，避免覆盖组员的工作。
 
+> 哈希与换行：根目录 `.gitattributes` 固定 `data/snapshots/**/*.json` 使用 LF 换行，脚本也直接写 LF 字节。这样 `manifest.json` 中记录的 `test_lock_sha256` 与 Git 中 `test_lock.json` 的文件 SHA256 一致，不会因 Windows `core.autocrlf` 或 Linux 检出而变化。CSV 由 `csv` 模块写为固定 CRLF，哈希同样跨平台一致。
+
 ## 输入文件约定
 
 输入至少有两列：短信文本和标签。支持 CSV/TSV（带表头）与 JSON Lines（`.jsonl`/`.ndjson`，每行一个对象）。脚本支持常见列名 `text`/`message`/`sms`/`内容`/`短信`/`短信内容` 与 `label`/`target`/`类别`/`标签`/`分类`/`is_spam`。如果列名不在其中，运行时用 `--text-col` 和 `--label-col` 明确指定。标签支持 `0/1`、`ham/spam`、`正常/垃圾` 等常见写法。

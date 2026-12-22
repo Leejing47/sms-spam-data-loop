@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from prepare_sms import normalize_for_id, parse_label, sha256
+from prepare_sms import normalize_for_id, parse_label, sha256, write_json
 
 FIELDS = ["sample_id", "text", "label", "source", "split"]
 
@@ -246,7 +246,7 @@ def main():
         "policy": policy,
     }
     lock_path = outdir / "test_lock.json"
-    lock_path.write_text(json.dumps(test_lock, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(lock_path, test_lock)
 
     manifest = {
         "dataset_version": dataset_version,
@@ -290,7 +290,7 @@ def main():
         "new_label_conflict_groups_skipped": conflict_groups_skipped,
         "new_label_conflict_rows_skipped": conflict_rows_skipped,
     }
-    (outdir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(outdir / "manifest.json", manifest)
 
     print("新版本快照生成完成：{}".format(outdir))
     print("版本：{}（基础版本 {}）".format(dataset_version, base_version))

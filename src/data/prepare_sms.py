@@ -23,6 +23,11 @@ def sha256(path):
     return h.hexdigest()
 
 
+def write_json(path, data):
+    """写入 UTF-8 JSON，固定 LF 换行，保证文件 SHA256 不随 Windows/Linux 检出而变化。"""
+    path.write_bytes(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"))
+
+
 def normalize_for_id(text):
     # 仅用于完全重复检测和稳定 ID，不改模型实际收到的短信文本。
     return re.sub(r"\s+", " ", text).strip().casefold()
@@ -215,7 +220,7 @@ def main():
         "policy": policy,
     }
     lock_path = outdir / "test_lock.json"
-    lock_path.write_text(json.dumps(test_lock, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(lock_path, test_lock)
     manifest = {
         "dataset_version": dataset_version,
         "source_name": args.source_name,
@@ -241,7 +246,7 @@ def main():
         "test_lock_sha256": sha256(lock_path),
         "test_sample_ids_sha256": test_lock["test_sample_ids_sha256"]
     }
-    (outdir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(outdir / "manifest.json", manifest)
     print("快照生成完成：{}".format(outdir))
     print("版本：{}；保留 {} 条；空文本 {} 条；重复 {} 条；标签冲突组 {} 个（共 {} 行）".format(
         dataset_version, len(clean), empty_count, duplicate_rows_removed,

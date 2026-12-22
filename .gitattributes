@@ -1,0 +1,3 @@
+# 快照 JSON 固定使用 LF，保证 manifest.json 记录的相对文件 SHA256 与 Git 内容一致，
+# 不因 Windows core.autocrlf 或 Linux/macOS 检出而改变。
+data/snapshots/**/*.json text eol=lf
