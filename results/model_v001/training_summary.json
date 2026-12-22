@@ -1,0 +1,38 @@
+{
+  "model_version": "model_v001",
+  "dataset_version": "data_v001",
+  "trained_at_utc": "2026-12-22T14:48:33+00:00",
+  "selected_config_id": "char_2_4_c4",
+  "model_file": "model_v001.joblib",
+  "model_path_local": "models/model_v001.joblib",
+  "model_sha256": "60ee3954d6371ec74aea5f5790557ed2fa13e74ca4fe77bad7b9d36f7dd15141",
+  "model_size_bytes": 1224033,
+  "seed": 42,
+  "threshold": 0.5,
+  "config_path": "configs/model_v001.json",
+  "config_sha256": "ef9188a15adb527eb4d6847d4a6c9b9fc14c6154177c018fcad4bcca2d696416",
+  "val_metrics": {
+    "accuracy": 0.960481,
+    "spam_precision": 0.959479,
+    "spam_recall": 0.973568,
+    "spam_f1": 0.966472,
+    "normal_fpr": 0.057971,
+    "tn": 455,
+    "fp": 28,
+    "fn": 18,
+    "tp": 663
+  },
+  "selection_rule": "highest val spam_f1; tie-break higher spam_recall, lower normal_fpr, declaration order",
+  "val_config_comparison": "results/model_v001/val_config_comparison.csv",
+  "n_features": 80000,
+  "environment": {
+    "python": "3.10.22",
+    "python_implementation": "CPython",
+    "scikit_learn": "1.5.2",
+    "joblib": "1.4.2",
+    "numpy": "2.2.5",
+    "scipy": "1.15.3",
+    "threadpoolctl": "3.5.0",
+    "platform": "Windows-10-10.0.26100-SP0"
+  }
+}

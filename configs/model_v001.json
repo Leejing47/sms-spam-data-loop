@@ -1,0 +1,136 @@
+{
+  "model_version": "model_v001",
+  "dataset_version": "data_v001",
+  "seed": 42,
+  "threshold": 0.5,
+  "positive_label": 1,
+  "negative_label": 0,
+  "pipeline_type": "sklearn.pipeline.Pipeline",
+  "features": {
+    "analyzer": "char",
+    "min_df": 2,
+    "sublinear_tf": true,
+    "max_features": 80000,
+    "lowercase": true,
+    "ngram_range": [
+      2,
+      4
+    ],
+    "type": "TfidfVectorizer"
+  },
+  "classifier": {
+    "solver": "liblinear",
+    "max_iter": 1000,
+    "random_state": 42,
+    "C": 4.0,
+    "class_weight": null,
+    "type": "LogisticRegression"
+  },
+  "selected_config_id": "char_2_4_c4",
+  "candidates_evaluated": [
+    {
+      "config_id": "char_2_4_c4",
+      "description": "字符 2-4 gram + LogisticRegression(C=4.0, class_weight=None)",
+      "features": {
+        "analyzer": "char",
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 80000,
+        "lowercase": true,
+        "ngram_range": [
+          2,
+          4
+        ]
+      },
+      "classifier": {
+        "solver": "liblinear",
+        "max_iter": 1000,
+        "random_state": 42,
+        "C": 4.0,
+        "class_weight": null
+      }
+    },
+    {
+      "config_id": "char_1_3_c4",
+      "description": "字符 1-3 gram + LogisticRegression(C=4.0, class_weight=None)",
+      "features": {
+        "analyzer": "char",
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 80000,
+        "lowercase": true,
+        "ngram_range": [
+          1,
+          3
+        ]
+      },
+      "classifier": {
+        "solver": "liblinear",
+        "max_iter": 1000,
+        "random_state": 42,
+        "C": 4.0,
+        "class_weight": null
+      }
+    },
+    {
+      "config_id": "char_2_4_c4_balanced",
+      "description": "字符 2-4 gram + LogisticRegression(C=4.0, class_weight=balanced)",
+      "features": {
+        "analyzer": "char",
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 80000,
+        "lowercase": true,
+        "ngram_range": [
+          2,
+          4
+        ]
+      },
+      "classifier": {
+        "solver": "liblinear",
+        "max_iter": 1000,
+        "random_state": 42,
+        "C": 4.0,
+        "class_weight": "balanced"
+      }
+    }
+  ],
+  "selection": {
+    "data": "data/snapshots/data_v001/val.csv",
+    "metric": "spam_f1",
+    "tie_breakers": [
+      "spam_recall",
+      "lower normal_fpr",
+      "declaration order"
+    ],
+    "comparison_file": "results/model_v001/val_config_comparison.csv"
+  },
+  "data": {
+    "train": {
+      "path": "data/snapshots/data_v001/train.csv",
+      "rows": 5432,
+      "sha256": "f445f7872f7efc25e9f130d2eb3a73be310749453ee28f0300a2eec3eba831ca"
+    },
+    "val": {
+      "path": "data/snapshots/data_v001/val.csv",
+      "rows": 1164,
+      "sha256": "53e74d165454278641988d5444190ccb2b3d1e55536d70d15c2e8856c0027c03"
+    },
+    "test": {
+      "path": "data/snapshots/data_v001/test.csv",
+      "rows": 1164,
+      "sha256": "31ba750f1ce85e813a8fc79ff49a5c2959157de91ec30e8d882b6fb97293ee34",
+      "usage": "locked test set; only src/evaluate.py after code and config freeze"
+    }
+  },
+  "environment": {
+    "python": "3.10.22",
+    "python_implementation": "CPython",
+    "scikit_learn": "1.5.2",
+    "joblib": "1.4.2",
+    "numpy": "2.2.5",
+    "scipy": "1.15.3",
+    "threadpoolctl": "3.5.0",
+    "platform": "Windows-10-10.0.26100-SP0"
+  }
+}
