@@ -15,6 +15,7 @@
 | `models/model_v001.joblib` | **否**（`models/.gitignore` 忽略） | 完整 sklearn Pipeline；只在本机/群文件交付给成员三 |
 | `models/.gitignore` | 是 | 忽略 `*.joblib`，防止模型文件误提交 |
 | `results/model_v001/manifest.json` | 是 | 最终记录：模型 SHA256、val/test 指标、混淆矩阵、时延、环境、代码提交 |
+| `results/model_v001/acceptance.json` | 是 | 成员一的达标结论：按重新分配方案，以冻结模型 + 锁定测试集评估记录作为首个正式模型验收证据 |
 | `results/model_v001/training_summary.json` | 是 | 训练脚本输出的冻结记录：选中配置、模型 SHA256、val 指标 |
 | `results/model_v001/val_config_comparison.csv` | 是 | 3 个候选在 val 上的全部真实指标（没有使用 test） |
 | `results/model_v001/val_predictions.csv` | 是 | val 的 `sample_id,y_true,y_pred,spam_probability`（不含 text） |

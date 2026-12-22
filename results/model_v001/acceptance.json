@@ -1,0 +1,43 @@
+{
+  "model_version": "model_v001",
+  "dataset_version": "data_v001",
+  "decision": "pass",
+  "decision_text": "达标：同意作为首个正式模型 model_v001 接入服务。",
+  "scope": "model_v001 接入成员三的本地服务；不替代成员三实测切换/回滚/时延，也不替代成员四的独立复算与报告更新。",
+  "decided_by": "成员一（模型训练与最终评估负责人）",
+  "decided_at_utc": "2026-12-22T15:01:42Z",
+  "decision_basis": "小组未另定数值指标门槛；按《成员二工作重新分配方案》，模型和配置冻结后已完成锁定测试集评估且结果写入 manifest.json，以此作为首个正式模型的验收证据。",
+  "evidence": {
+    "manifest": "results/model_v001/manifest.json",
+    "model_sha256": "60ee3954d6371ec74aea5f5790557ed2fa13e74ca4fe77bad7b9d36f7dd15141",
+    "code_commit": "8bf1a81bc4083e0a3db393ce4616f5fb3906e5c8",
+    "results_commit": "550a94fb49f7f3e45ce7db6108c0eccd0dcb0683",
+    "threshold": 0.5,
+    "test_metrics": {
+      "n": 1164,
+      "accuracy": 0.949313,
+      "spam_precision": 0.939266,
+      "spam_recall": 0.976505,
+      "spam_f1": 0.957523,
+      "normal_fpr": 0.089027,
+      "tn": 440,
+      "fp": 43,
+      "fn": 16,
+      "tp": 665
+    }
+  },
+  "environment": {
+    "python": "3.10.22",
+    "scikit_learn": "1.5.2",
+    "joblib": "1.4.2",
+    "numpy": "2.2.5",
+    "scipy": "1.15.3",
+    "threadpoolctl": "3.5.0"
+  },
+  "conditions": [
+    "服务运行环境的 Python、scikit-learn、joblib（建议连同 numpy、scipy、threadpoolctl）与 manifest.environment 保持一致。",
+    "test.csv 在模型与配置冻结后仅最终评估一次；不得事后据此改模型、参数或阈值。",
+    "成员三需实际验证预测、切换、回滚并用合成短信记录实测结果；成员四需独立复算指标并更新报告。",
+    "模型文件只在本机/群文件交付，不提交 GitHub；报告需如实反映正常类误报率 0.089027，不夸大结果。"
+  ]
+}
