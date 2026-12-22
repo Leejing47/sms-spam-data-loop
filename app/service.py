@@ -4,9 +4,9 @@ import hashlib
 import io
 import json
 import os
+import re
 import sqlite3
 import threading
-import unicodedata
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,7 +24,8 @@ def utcnow():
 
 
 def normalize(text):
-    return unicodedata.normalize("NFKC", text).strip()
+    # Identical to src/data/prepare_sms.py:normalize_for_id.
+    return re.sub(r"\s+", " ", text).strip().casefold()
 
 
 def digest(text):
@@ -114,8 +115,14 @@ def submit(payload):
 
 
 def pending_rows():
+    locked = locked_test_ids()
     with db() as connection:
-        return [dict(row) for row in connection.execute("SELECT * FROM feedback WHERE status='pending_review' AND feedback_type!='correct' ORDER BY priority DESC, submitted_at ASC")]
+        return [dict(row) for row in connection.execute("SELECT * FROM feedback WHERE status='pending_review' AND feedback_type!='correct' ORDER BY priority DESC, submitted_at ASC") if row["dedup_hash"][:16] not in locked]
+
+
+def locked_test_ids():
+    path = ROOT / "data" / "snapshots" / "data_v001" / "test_lock.json"
+    return set(json.loads(path.read_text(encoding="utf-8"))["test_sample_ids"])
 
 
 def export_csv():
