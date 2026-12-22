@@ -1,7 +1,7 @@
 # 成员一 × 成员三：反馈 CSV 复核流程（已确认）
 
 > 确认日期：2026-12-22  
-> 检查对象：成员三的 `work/loop` 分支，最新核对 commit `3caccdb`（此前核对 `db459cc`）  
+> 检查对象：成员三的 `work/loop` 分支，最新核对 commit `19a82ea`（包含 `3caccdb` 的修复；更早核对 `db459cc`）  
 > 关联文档：`data/schema.md`、`data/snapshots/data_v001/test_lock.json`、`docs/handoff_member1.md`
 
 ## 1. 已确认的流程
@@ -53,9 +53,9 @@ spam_probability,model_version,submitted_at
 - `locked_test_samples_in_export` 与 `derived_from_locked_test` 在正常导出中应为 `false`；成员一仍会用 `text` 重算 `sample_id` 后独立比对 `test_lock.json`。
 - `model_dataset_versions` 对 `demo-v1` 会显示 `unknown`，因为演示规则没有训练数据版本；正式模型应在模型注册信息中提供 `dataset_version`。
 
-## 3. 2026-12-22 第二次核对结果（`3caccdb`）
+## 3. 2026-12-22 最新核对结果（`19a82ea`，含 `3caccdb` 修复）
 
-成员三在 `3caccdb` 中修改了 `app/service.py`，新增 `app/export_round.py`，更新了 `feedback/README.md`。成员一用合成短信在 Python 3.7.8 下重新运行了预测、反馈、重复计数和导出，核对结果如下：
+成员三在 `3caccdb` 中修改了 `app/service.py`，新增 `app/export_round.py`，更新了 `feedback/README.md`；随后在 `19a82ea` 修复了下方提到的优先级问题。成员一用合成短信在 Python 3.7.8 下重新运行了预测、反馈、重复计数和导出，核对结果如下：
 
 | 核对项 | 结果 |
 |---|---|
@@ -67,9 +67,9 @@ spam_probability,model_version,submitted_at
 | 锁定测试集排除 | **通过**：用一条真实的 `data_v001/test.csv` 样本提交反馈后，导出主 CSV 不含它；正常合成样本仍正常导出 |
 | Python 3.7.8 兼容 | **通过（demo + export_round）**：`is_relative_to` 已改成兼容写法；`joblib` 正式模型路径尚未实测，接入前需确认 `joblib`/`scikit-learn` 与运行服务的 Python 在同一环境 |
 
-**仍需注意的小问题（不影响数据入库）：** 如果某文本第一次反馈是 `correct`、后来才被改报为错误，主 CSV 会正确纳入该行并标记 `label_conflict=1`，但其 `priority` 仍保留首次 `correct` 计算出的 1，没有按后续错误重新排序。建议成员三后续在更新冲突时同步刷新优先级/排序；成员一复核时不应只看 `priority`。
+**小问题已在 `19a82ea` 修复并验证：** `3caccdb` 中若某文本第一次反馈是 `correct`、后来才被改报为错误，主 CSV 的 `priority` 原本保留首次 `correct` 的 1；`19a82ea` 在回填首条错误反馈后重新计算优先级，并按 `(-priority, submitted_at)` 排序。成员一用合成用例验证：先 `correct` 再 `missed_spam`（修正 1）得到 `priority=3`、`label_conflict=1`、`report_count=2`，通过。
 
-**当前状态：** 成员三只做了合成数据验证，**目前没有真实待复核反馈批次**；等产生真实反馈后，按 `--round R1`（或实际轮次）导出并私聊发送。正式模型切换仍在等成员二提供模型文件、版本号、SHA256、`data_v001` 锁定测试集评估记录和是否达标结论。
+**当前状态：** 成员三只做了合成数据验证，**目前没有真实待复核反馈批次**；等产生真实反馈后，按 `--round R1`（或实际轮次）导出并私聊发送。成员一这边接口核对已完成，没有遗留待修项；正式模型切换仍在等成员二提供模型文件、版本号、SHA256、`data_v001` 锁定测试集评估记录和是否达标结论。
 
 ## 4. 成员一收到批次后的复核步骤（SOP）
 
@@ -104,5 +104,6 @@ priority,label_conflict,decision,reason,reviewer,reviewed_at,is_test_overlap,is_
 
 - 2026-12-22 第一次核对：`work/loop` `db459cc`，预测/反馈/重复计数/导出可用；提出哈希规则、标签冲突、批次说明、Python 版本等问题。
 - 2026-12-22 第二次核对：`work/loop` `3caccdb`，上述问题均已处理并通过合成用例 + 真实 test 样本排除检查；仅剩 `priority` 刷新这一小项建议和正式模型/真实反馈等待项。
+- 2026-12-22 第三次核对：`work/loop` `19a82ea`，确认 `correct` 后改报错误时 `priority` 已刷新为 3 并按优先级排序；成员一接口核对完成，无遗留待修项。
 - 待成员三：产生真实待复核反馈后再导出 `R1`/`R2`/`R3` 材料并私聊发送；当前无真实批次。
 - 待成员二：正式模型、版本、SHA256、锁定测试集评估记录和是否达标结论。
