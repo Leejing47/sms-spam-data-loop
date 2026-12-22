@@ -13,7 +13,8 @@
 | `data/manifest_template.csv` | 数据版本清单模板 | 已交付 |
 | `data/manifest.csv` | 首版数据清单（一行汇总） | 已交付 |
 | `data/VERSION_LOG.md` | 数据版本总表与锁定测试集记录 | 已交付 |
-| `src/data/prepare_sms.py` | 清洗、去重、分层切分、清单及锁定记录脚本 | 已交付；已用临时样例和真实数据验证 |
+| `src/data/prepare_sms.py` | 首版生成：清洗、去重、分层切分、清单及锁定记录脚本 | 已交付；已用临时样例和真实数据验证 |
+| `src/data/prepare_next_version.py` | 增量版本：继承锁定测试集、追加人工核验新样本（只进 train/val） | 已交付；2026-12-22 合成样例验证通过 |
 | `docs/handoff_member1.md` | 本交接文件 | 已交付 |
 | `docs/feedback_review_flow.md` | 成员一与成员三确认的反馈 CSV 复核流程、字段差异和待修项 | 已交付（2026-12-22） |
 | `data/snapshots/data_v001/manifest.json` | `data_v001` 版本清单：来源、统计、哈希 | 已交付 |
@@ -47,9 +48,9 @@
 
 预测 API 输入使用 `text`；反馈导出至少包含 `text,predicted_label,spam_probability,model_version,feedback_type,corrected_label,submitted_at,dedup_hash,status`。反馈是候选样本，不直接进入训练集；请导出待复核 CSV 给成员一。不要记录真实个人短信或敏感号码到公开仓库。
 
-- 已收到 `work/loop` 分支（commit `db459cc`）；成员一已检查服务代码并用合成输入验证预测、反馈、重复计数和 CSV 导出。
-- 已确认的复核流程、当前导出字段、`dedup_hash` 与 `sample_id` 的差异、标签冲突记录/批次说明/Python 版本等待成员三配合的事项，见 `docs/feedback_review_flow.md`。
-- 当前 `demo-v1` 只是演示规则，不能当作正式模型实验结果或报告指标；正式模型接入要求见 `docs/feedback_review_flow.md` 第 5 节。
+- 已核对 `work/loop` 最新 commit `3caccdb`（含此前 `db459cc`）；成员一用合成短信重新验证了预测、重复计数、标签冲突记录、主/明细 CSV + manifest 导出和锁定测试集排除，均通过。
+- 已确认的复核流程、当前导出包字段、验证结果和仅剩的 `priority` 刷新建议，见 `docs/feedback_review_flow.md`。
+- 当前只有合成数据验证，没有真实待复核反馈批次；`demo-v1` 只是演示规则，不能当作正式模型实验结果或报告指标。正式模型接入要求见 `docs/feedback_review_flow.md` 第 5 节。
 
 ## 给成员四：报告与答辩负责人
 
@@ -70,4 +71,6 @@
 
 `data_v001` 已生成并完成清单、统计、标签分布图和锁定测试集记录；`prepare_sms.py` 已用临时样例和真实数据运行验证。原始数据与快照文本 CSV 仅在本机保存，GitHub 上只保留审计元数据和聚合图。
 
-2026-12-22：成员三的演示服务已推送到 `work/loop`（commit `db459cc`），成员一已确认反馈 CSV 复核流程（见 `docs/feedback_review_flow.md`）。服务目前使用 `demo-v1` 演示规则，正式模型、版本、SHA256 和锁定测试集评估记录仍待成员二提供。
+2026-12-22：新增 `src/data/prepare_next_version.py`，用于从已有版本生成下一版：继承锁定测试集（`test.csv` 逐字节不变）、保留基础 train/val、只把人工核验的新样本加入 train/val，并记录 `base_dataset_version`、新增样本来源/数量等字段；已用合成样例验证通过（尚未用真实反馈生成新版本，`data_v001` 仍为唯一正式版本）。
+
+2026-12-22：成员三的演示服务已推送到 `work/loop`；最新核对提交为 `3caccdb`，反馈冲突记录、主/明细 CSV、批次清单、哈希规范对齐和锁定测试集排除均已验证通过（见 `docs/feedback_review_flow.md`）。目前只有合成数据验证，尚无真实反馈批次；服务仍使用 `demo-v1` 演示规则，正式模型、版本、SHA256 和锁定测试集评估记录仍待成员二提供。

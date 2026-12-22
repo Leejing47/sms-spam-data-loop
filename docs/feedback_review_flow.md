@@ -1,110 +1,98 @@
 # 成员一 × 成员三：反馈 CSV 复核流程（已确认）
 
 > 确认日期：2026-12-22  
-> 检查对象：成员三的 `work/loop` 分支（commit `db459cc`）  
+> 检查对象：成员三的 `work/loop` 分支，最新核对 commit `3caccdb`（此前核对 `db459cc`）  
 > 关联文档：`data/schema.md`、`data/snapshots/data_v001/test_lock.json`、`docs/handoff_member1.md`
 
 ## 1. 已确认的流程
 
-1. 成员三在服务中收集反馈，导出**待复核 CSV**，通过私聊/群文件发给成员一；含短信原文的 CSV **不上传 GitHub**。服务不直接修改训练集，也不修改 `data_v001`。
-2. 成员一收到后按 `data/schema.md` 复核：
+1. 成员三在服务中收集反馈，使用 `python -m app.export_round --round R1`（后续 `R2`/`R3`；仅演示用 `demo`）导出待复核材料，**通过私聊/群文件发给成员一**；含短信原文的文件**不上传 GitHub**。服务不直接修改训练集，也不修改 `data_v001`。
+2. 每次导出的本地材料包括：
+   - 主 CSV：`pending_review_<round>.csv`（每条待复核候选一行，含冲突标记）；
+   - 逐次反馈明细 CSV：`feedback_events_<round>.csv`（每次提交一行，含后续重复/冲突提交）；
+   - 清单：`export_manifest_<round>.json`（批次号、时间窗口、行数、模型版本、commit、文件 SHA256 等）。
+3. 成员一收到后按 `data/schema.md` 复核：
    - 从 `text` 重新计算 `sample_id`（`re.sub(r"\s+", " ", text).strip().casefold()` 的 UTF-8 SHA-256 前 16 位）；
    - 与 `data_v001` 的 train/val/test 做标准化文本去重；
    - 检查 `sample_id` 是否出现在 `data_v001/test_lock.json` 的 `test_sample_ids` 中；若出现，视为锁定测试集泄漏，**不能入库**；
+   - 核对 `label_conflict`、`report_count` 与 `feedback_events` 明细；对有冲突的候选先人工判断标签，不能只取首条或多数票；
    - 核验 `corrected_label`：`missed_spam` 通常修正为 `1`，`false_alarm` 通常修正为 `0`，`other` 按人工填写的修正标签判断；不确定的样本拒绝或标记待补证；
    - 记录接受/拒绝/重复/冲突的决定、理由、核验人和时间；
    - 只有接受的样本才进入新数据版本 `data_vXXX` 的 **train/val**；`data_v001` 和锁定测试集保持不变；
    - 复核汇总（接受、拒绝、重复、冲突数量）回给成员三。
-3. 反馈是候选样本，**不能直接写入训练集**。新版本必须单独生成 `manifest.json`、`test_lock.json`、标签分布图，并更新 `data/VERSION_LOG.md` 和 `data/manifest.csv`。
+4. 反馈是候选样本，**不能直接写入训练集**。新版本必须单独生成 `manifest.json`、`test_lock.json`、标签分布图，并更新 `data/VERSION_LOG.md` 和 `data/manifest.csv`。
 
-## 2. 当前接受的导出字段
+## 2. 当前导出包字段（`work/loop` commit `3caccdb`）
 
-成员三当前导出的字段（`work/loop` commit `db459cc`）：
+### 主 CSV `pending_review_<round>.csv`
 
 ```text
-text,predicted_label,spam_probability,model_version,feedback_type,corrected_label,submitted_at,dedup_hash,status,report_count,priority
+feedback_id,round,text,predicted_label,spam_probability,model_version,
+feedback_type,corrected_label,submitted_at,last_submitted_at,dedup_hash,
+status,report_count,priority,label_conflict,repeat_count,source_channel,service_version
 ```
 
+### 逐次反馈明细 `feedback_events_<round>.csv`
+
+```text
+event_id,dedup_hash,feedback_type,corrected_label,predicted_label,
+spam_probability,model_version,submitted_at
+```
+
+- 每次提交反馈都记录一行明细，包括重复提交和标签冲突的后续提交。
+- 主 CSV 的 `feedback_type`/`corrected_label` 取自首条错误反馈（若首条为 `correct`，会替换为首条非 `correct` 事件）；`report_count` 是累计提交次数；`label_conflict=1` 表示同一 `dedup_hash` 下出现了不同 `(feedback_type, corrected_label)` 组合。
+- `feedback_id` 当前等于 `dedup_hash`（完整 64 位）；`repeat_count` 与 `report_count` 当前同值；`source_channel` 当前为 `local_service`；`service_version` 是导出时的 git HEAD（在无 `.git` 的临时目录会写成 `unknown`，正式导出请在仓库根目录执行）。
 - `feedback_type`：`correct` 预测正确、`missed_spam` 漏报垃圾、`false_alarm` 误报正常、`other` 其他错误。成员一按这些英文枚举处理。
-- 当前 `pending_rows()` 只导出 `status='pending_review'` 且 `feedback_type!='correct'` 的记录，按 `priority DESC, submitted_at ASC` 排序。`correct` 反馈不进入待复核导出，可以接受。
-- `report_count` 是重复上报次数；`priority` 是成员三计算的服务优先级；成员一复核时会保留这些字段作为参考。
-- 成员一复核日志中同时记录 `dedup_hash`（服务内唯一键）与 `sample_id`（数据主键），两者不是同一个值。
+- 待复核导出只包含 `status='pending_review'` 且存在非 `correct` 事件的候选；纯 `correct` 反馈不进入导出。
 
-## 3. 需要成员三配合修正/补充的接口问题
+### 清单 `export_manifest_<round>.json`
 
-### 3.1 `dedup_hash` 和 `sample_id` 的规则不同（需知悉）
+已验证包含：`batch_id`、`round`、`exported_at`、`time_window_start`/`time_window_end`、`row_count`、`csv_file`/`csv_sha256`、`events_file`/`events_sha256`/`events_row_count`、`label_conflict_rows`、`commit`/`service_commit`/`service_version`、`model_version`/`model_versions`/`active_model_versions`/`model_dataset_versions`、`feedback_type_counts`、`dedup_rule`、`filter`、`locked_test_samples_in_export`、`derived_from_locked_test`、`source`、`notes`。
 
-- 成员三当前：`unicodedata.normalize("NFKC", text).strip()` 后取 UTF-8 SHA-256 十六进制**完整 64 位**。
-- 成员一：`re.sub(r"\s+", " ", text).strip().casefold()` 后取 UTF-8 SHA-256 **前 16 位**，字段名 `sample_id`。
-- 已用合成文本验证：同一文本的 `dedup_hash` 与 `sample_id` 不相等。
-- 处理方式：**导出必须保留 `text`**；成员一用 `text` 按自己的规则重算 `sample_id`。不要把 `dedup_hash` 填入 `sample_id` 字段，也不要把两者互相比较来判断是否与测试集重合。建议后续统一 normalizer，或在导出中额外提供按成员一规则计算的 `sample_id`。
+- 同一轮再次运行导出会报错并拒绝覆盖已有文件；归档后再导出下一批次或下一轮。
+- `locked_test_samples_in_export` 与 `derived_from_locked_test` 在正常导出中应为 `false`；成员一仍会用 `text` 重算 `sample_id` 后独立比对 `test_lock.json`。
+- `model_dataset_versions` 对 `demo-v1` 会显示 `unknown`，因为演示规则没有训练数据版本；正式模型应在模型注册信息中提供 `dataset_version`。
 
-### 3.2 重复反馈的标签冲突目前看不到（建议修）
+## 3. 2026-12-22 第二次核对结果（`3caccdb`）
 
-当前 `app/service.py` 的 `submit()` 在 `dedup_hash` 已存在时只做两件事：`report_count = report_count + 1`、更新 `last_submitted_at`；不会保存后续提交的 `feedback_type` 或 `corrected_label`。因此如果同一文本第二次提交了不同标签，导出 CSV 仍只显示第一条的类型/修正标签，成员一无法在复核时看到冲突。
+成员三在 `3caccdb` 中修改了 `app/service.py`，新增 `app/export_round.py`，更新了 `feedback/README.md`。成员一用合成短信在 Python 3.7.8 下重新运行了预测、反馈、重复计数和导出，核对结果如下：
 
-需要成员三至少做到以下一种：
-
-- 在记录中增加冲突信息（例如 `conflict_flag`、`conflict_labels`、`conflict_count`），并在导出中带上；
-- 或者把每次重复反馈的标签明细另存到可导出的明细表/字段；
-- 或者在重复且标签不一致时明确拒绝/标记为冲突状态，并更新 `feedback/README.md` 的说明，使实现与说明一致。
-
-同时建议导出增加 `last_submitted_at`（数据库里已有，只是没导出），方便判断重复反馈时间。非冲突的重复上报继续增加 `report_count` 即可。
-
-### 3.3 每次导出附一份批次说明
-
-请成员三每次导出时附一份 JSON/Markdown 说明（可私聊发送，或放在不提交的本地目录）：
-
-| 字段 | 含义 |
+| 核对项 | 结果 |
 |---|---|
-| `batch_id` | 批次号，例如 `feedback_R1_20261222_01` |
-| `exported_at` | 导出时间（ISO 8601，带时区） |
-| `time_window_start` / `time_window_end` | 反馈时间窗口 |
-| `row_count` | CSV 数据行数（不含表头） |
-| `active_model_version(s)` | 导出时服务使用的模型版本；包含 `demo-v1` 时需注明 |
-| `service_commit` | 服务代码 commit，例如 `db459cc` |
-| `csv_sha256` | 导出的 CSV 文件 SHA-256 |
-| `round` | 对应轮次/批次（R1/R2/R3 或 demo） |
-| `derived_from_locked_test` | 是否包含来自锁定测试集的数据，应为 `false` |
-| `notes` | 筛选条件、已知问题等 |
+| `normalize` 与成员一 `normalize_for_id` 对齐 | **通过**：同为 `re.sub(r"\s+", " ", text).strip().casefold()`；`dedup_hash` 为完整 64 位，`dedup_hash[:16]` 与 `sample_id` 一致（成员一仍按 `text` 重算） |
+| 每次提交都保存事件明细 | **通过**：`feedback_events` 表记录每次提交；同一文本的 3 次提交在主 CSV 中 `report_count=3`，明细 CSV 有 3 条对应事件 |
+| 冲突标记 | **通过**：合成用例先报 `correct`，再报 `missed_spam`（修正 1），主 CSV 显示 `label_conflict=1`，明细 CSV 保留两次不同类型/标签 |
+| 主 CSV 新字段 | **通过**：包含 `last_submitted_at`、`label_conflict`、`round`、`feedback_id` 等 |
+| 批次清单 | **通过**：`batch_id`、时间窗口、行数、事件数、模型版本、文件 SHA256 均存在；主 CSV 与明细 CSV 的 SHA256 与清单一致；同一轮重复导出被拒绝 |
+| 锁定测试集排除 | **通过**：用一条真实的 `data_v001/test.csv` 样本提交反馈后，导出主 CSV 不含它；正常合成样本仍正常导出 |
+| Python 3.7.8 兼容 | **通过（demo + export_round）**：`is_relative_to` 已改成兼容写法；`joblib` 正式模型路径尚未实测，接入前需确认 `joblib`/`scikit-learn` 与运行服务的 Python 在同一环境 |
 
-`status` 目前一直是 `pending_review`，同一行会在多次导出中重复出现；成员一以 `batch_id` + `dedup_hash` 作为批次内唯一键并保留首次导出的记录，成员三也请在批次说明中注明是否为重复导出。
+**仍需注意的小问题（不影响数据入库）：** 如果某文本第一次反馈是 `correct`、后来才被改报为错误，主 CSV 会正确纳入该行并标记 `label_conflict=1`，但其 `priority` 仍保留首次 `correct` 计算出的 1，没有按后续错误重新排序。建议成员三后续在更新冲突时同步刷新优先级/排序；成员一复核时不应只看 `priority`。
 
-### 3.4 `demo-v1` 不能当作正式模型结果
-
-- 当前服务默认 `demo-v1` 是关键词规则（概率只有 0.8/0.2 两档），只是演示规则，**不是正式训练模型**，也不是成员二的 R0 基线。
-- `demo-v1` 阶段产生的反馈只能作为演示/待复核候选，不得当作真实模型实验结果、主动选样概率或报告指标。若其中包含真实用户短信，同样按真实短信保护，不提交公开仓库。
-- 成员二提供正式模型后，服务应使用 `model_version` 为真实版本；此前由成员三按模型切换流程接入并验证切换/回滚。
-
-### 3.5 Python 版本和运行环境（接入 joblib 前处理）
-
-- `app/service.py` 使用了 `Path.is_relative_to`（当前代码第 73、141 行附近），该 API 需要 Python 3.9+。
-- 本机 `python --version` 当前是 3.7.8；2026-12-22 我用 3.7.8 运行 `demo-v1` 路径正常，但接入 `joblib` 正式模型时执行到 `is_relative_to` 会报 `AttributeError`。
-- 建议：升级到 Python 3.9+，或改成兼容 3.7 的 `try: relative_to(...) except ValueError` 判断；同时确认 `joblib` 和成员二训练 Pipeline 的 `scikit-learn` 版本在运行服务的同一个环境里。
+**当前状态：** 成员三只做了合成数据验证，**目前没有真实待复核反馈批次**；等产生真实反馈后，按 `--round R1`（或实际轮次）导出并私聊发送。正式模型切换仍在等成员二提供模型文件、版本号、SHA256、`data_v001` 锁定测试集评估记录和是否达标结论。
 
 ## 4. 成员一收到批次后的复核步骤（SOP）
 
-- [ ] 收件检查：`batch_id`、导出时间、`row_count` 与 CSV 行数一致；按批次说明核对 CSV 的 SHA256；确认字段完整、`feedback_type` 属于约定枚举、`model_version` 非空；
-- [ ] 对每条记录用 `text` 重算 `sample_id`；检查是否与 `test_lock.json` 的 `test_sample_ids` 重合；
+- [ ] 收件检查：`batch_id`、导出时间、`row_count` 与 CSV 行数一致；按清单核对主 CSV 与明细 CSV 的 SHA256；确认字段完整、`feedback_type` 属于约定枚举、`model_version` 非空；
+- [ ] 对主 CSV 每条记录用 `text` 重算 `sample_id`；检查是否与 `test_lock.json` 的 `test_sample_ids` 重合；
 - [ ] 计算标准化文本，与 train/val/test 已有样本比较：完全重复 -> 标 `duplicate`；已有标签不同 -> 标 `conflict`；测试集重合 -> 标 `test_leak`；
-- [ ] 核验 `corrected_label` 与反馈类型是否一致；必要时人工复核，仍然不确定的标 `reject`/待补证；
+- [ ] 对 `label_conflict=1` 的行查看明细 CSV，人工判断最终标签；必要时再向成员三核对服务反馈；
+- [ ] 核验 `corrected_label` 与反馈类型是否一致；不确定的标 `reject`/待补证；
 - [ ] 写入本机复核日志（不要提交含短信原文的日志到 GitHub）；
 - [ ] 把接受样本汇总为 `approved_new_samples.csv`（含人工核验标签），其余列入拒绝/重复/冲突清单；
-- [ ] 用下一版版本生成脚本生成新版本，只允许新样本进入 train/val，锁定测试集不变；
+- [ ] 用版本继承脚本生成新版本，只允许新样本进入 train/val，锁定测试集不变；
 - [ ] 更新 `data/VERSION_LOG.md`、`data/manifest.csv`、新版本的 `manifest.json` / `test_lock.json` / 标签分布图；
 - [ ] 把复核汇总回给成员三，把新版本清单和本地 CSV 位置通知成员二，并告知成员四更新报告数据。
 
 本机复核日志建议字段（不提交公开仓库）：
 
 ```text
-batch_id,dedup_hash,sample_id,feedback_type,corrected_label,predicted_label,
-spam_probability,model_version,submitted_at,report_count,priority,
-decision,reason,reviewer,reviewed_at,is_test_overlap,is_duplicate,label_conflict,notes
+batch_id,feedback_id,dedup_hash,sample_id,event_count,feedback_type,corrected_label,
+predicted_label,spam_probability,model_version,submitted_at,last_submitted_at,report_count,
+priority,label_conflict,decision,reason,reviewer,reviewed_at,is_test_overlap,is_duplicate,notes
 ```
 
 ## 5. 成员二正式模型交付要求（供成员三和成员一核对）
-
-成员三已将以下要求发给成员二；成员一在数据版本侧确认：
 
 - sklearn Pipeline 的 joblib 文件，支持 `predict_proba([text])`；`classes_` 含整数 `1`，标签约定 `0=正常`、`1=垃圾`；
 - `model_version`、模型文件 SHA256；
@@ -114,6 +102,7 @@ decision,reason,reviewer,reviewed_at,is_test_overlap,is_duplicate,label_conflict
 
 ## 6. 状态记录
 
-- 2026-12-22：成员三提交 `work/loop`（`db459cc`）；成员一检查代码并用合成输入运行了预测、反馈、重复计数、导出；确认上述复核流程。
-- 待成员三处理：3.2 标签冲突记录、3.3 批次说明、3.5 Python 版本/环境；3.1 成员一已可在复核时用 `text` 重算 `sample_id`。
+- 2026-12-22 第一次核对：`work/loop` `db459cc`，预测/反馈/重复计数/导出可用；提出哈希规则、标签冲突、批次说明、Python 版本等问题。
+- 2026-12-22 第二次核对：`work/loop` `3caccdb`，上述问题均已处理并通过合成用例 + 真实 test 样本排除检查；仅剩 `priority` 刷新这一小项建议和正式模型/真实反馈等待项。
+- 待成员三：产生真实待复核反馈后再导出 `R1`/`R2`/`R3` 材料并私聊发送；当前无真实批次。
 - 待成员二：正式模型、版本、SHA256、锁定测试集评估记录和是否达标结论。

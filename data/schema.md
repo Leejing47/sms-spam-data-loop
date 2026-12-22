@@ -48,6 +48,26 @@
 | `test_sample_ids_sha256` | 测试集 `sample_id` 列表哈希（见下） |
 | `cleaning_policy`、`locked_test_policy` | 清洗与锁定测试集策略说明 |
 
+### 增量版本（`prepare_next_version.py` 生成）额外字段
+
+从 `data_v002` 起，`manifest.json` 在保留上表通用字段的同时增加：
+
+| 字段 | 含义 |
+|---|---|
+| `base_dataset_version` | 基础版本号（如 `data_v001`） |
+| `inherited_test_lock_from`、`test_set_changed` | 测试集继承来源；`test_set_changed: false` 表示沿用基础锁定测试集 |
+| `base_manifest_sha256`、`base_test_lock_sha256` | 基础版本 `manifest.json`、`test_lock.json` 的文件 SHA-256 |
+| `base_input_file_sha256` | 基础版本原始输入文件 SHA-256；新版本的 `source_name` 等默认沿用基础版本 |
+| `base_split_rows`、`base_class_counts_by_split` | 基础版本规模，便于和新增样本核对 |
+| `new_sample_split` | 新样本进入 train/val 的规则：`seed`、`val_ratio_target` 和方法 |
+| `approved_samples_file`、`approved_samples_sha256` | 人工核验后新样本 CSV 的文件名和 SHA-256（只记录元数据，不含短信原文） |
+| `new_input_rows`、`added_samples` | 新样本输入行数、实际新增样本数 |
+| `added_split_rows`、`added_class_counts`、`added_by_source` | 新增样本的 train/val 分布、类别计数和来源分布 |
+| `new_duplicate_rows_skipped` | 跳过的同标签重复新样本行数 |
+| `new_label_conflict_policy`、`new_label_conflict_groups_skipped`、`new_label_conflict_rows_skipped` | 新样本标签冲突策略及跳过的组数/行数 |
+
+> 增量版本不重新执行首版的 70%/15%/15% 切分：基础 train/val 原行保留，新样本只进入 train/val；`test.csv` 与基础版本逐字节相同。新增样本进入 train/val 的比例与 A/B 版本命名应在 R1 前和成员二确认，确认后每轮固定。
+
 ## 锁定测试集记录字段（`test_lock.json`）
 
 | 字段 | 含义 |
@@ -60,6 +80,9 @@
 | `test_sample_ids` | 测试集全部 `sample_id`，按字典序排序 |
 | `test_sample_ids_sha256` | 将排序后的 `sample_id` 每行一个、UTF-8 编码、末尾加换行后计算 SHA-256 |
 | `policy` | 锁定测试集的使用规则 |
+| `inherited_from` | 仅增量版本：测试集继承自哪个基础版本（如 `data_v001`） |
+| `originally_locked_at_utc` | 仅增量版本：基础版本 `locked_at_utc`，即该测试集最初锁定时间 |
+| `locked_at_utc` | 本版本 `test_lock.json` 生成时间（UTC）；不改变测试集内容 |
 
-测试集 ID 和哈希用于确认“测试集没有被替换或混入训练集”；若需新增样本，按 `README.md` 的版本规则新建 `data_v002`，不要改写 `data_v001` 的锁定记录。
+测试集 ID 和哈希用于确认“测试集没有被替换或混入训练集”。首版 `data_v001` 的 `test_lock.json` 是原始锁定记录；从 `data_v002` 起，新版本的 `test_lock.json` 必须保留与基础版本相同的 `test_sample_ids`、`test_sample_ids_sha256` 和 `test_csv_sha256`，并通过 `inherited_from` 指回基础版本。若要更换测试集，必须另开全新的测试集版本并写明原因，不能覆盖旧版本的锁定记录。
 
