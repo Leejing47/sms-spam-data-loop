@@ -15,6 +15,7 @@
 | `data/VERSION_LOG.md` | 数据版本总表与锁定测试集记录 | 已交付 |
 | `src/data/prepare_sms.py` | 清洗、去重、分层切分、清单及锁定记录脚本 | 已交付；已用临时样例和真实数据验证 |
 | `docs/handoff_member1.md` | 本交接文件 | 已交付 |
+| `docs/feedback_review_flow.md` | 成员一与成员三确认的反馈 CSV 复核流程、字段差异和待修项 | 已交付（2026-12-22） |
 | `data/snapshots/data_v001/manifest.json` | `data_v001` 版本清单：来源、统计、哈希 | 已交付 |
 | `data/snapshots/data_v001/test_lock.json` | 锁定测试集 ID 列表、ID 哈希、test.csv 哈希 | 已交付 |
 | `data/snapshots/data_v001/label_distribution.png` | 标签分布图（聚合统计） | 已交付 |
@@ -46,6 +47,10 @@
 
 预测 API 输入使用 `text`；反馈导出至少包含 `text,predicted_label,spam_probability,model_version,feedback_type,corrected_label,submitted_at,dedup_hash,status`。反馈是候选样本，不直接进入训练集；请导出待复核 CSV 给成员一。不要记录真实个人短信或敏感号码到公开仓库。
 
+- 已收到 `work/loop` 分支（commit `db459cc`）；成员一已检查服务代码并用合成输入验证预测、反馈、重复计数和 CSV 导出。
+- 已确认的复核流程、当前导出字段、`dedup_hash` 与 `sample_id` 的差异、标签冲突记录/批次说明/Python 版本等待成员三配合的事项，见 `docs/feedback_review_flow.md`。
+- 当前 `demo-v1` 只是演示规则，不能当作正式模型实验结果或报告指标；正式模型接入要求见 `docs/feedback_review_flow.md` 第 5 节。
+
 ## 给成员四：报告与答辩负责人
 
 数据报告请引用 `data/snapshots/data_v001/manifest.json` 中的版本、来源、许可、切分统计及文件哈希；测试集锁定情况引用 `data/snapshots/data_v001/test_lock.json`。实验样本量和类别数只能从实际快照中读取，不要使用示例或虚构数字。测试集锁定后用于最终评估，不能参与训练、主动选样或调参。请标注数据集下载日期与真实来源链接。
@@ -64,3 +69,5 @@
 ## 当前状态
 
 `data_v001` 已生成并完成清单、统计、标签分布图和锁定测试集记录；`prepare_sms.py` 已用临时样例和真实数据运行验证。原始数据与快照文本 CSV 仅在本机保存，GitHub 上只保留审计元数据和聚合图。
+
+2026-12-22：成员三的演示服务已推送到 `work/loop`（commit `db459cc`），成员一已确认反馈 CSV 复核流程（见 `docs/feedback_review_flow.md`）。服务目前使用 `demo-v1` 演示规则，正式模型、版本、SHA256 和锁定测试集评估记录仍待成员二提供。
