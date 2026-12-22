@@ -131,9 +131,10 @@ def pending_rows():
                 first_error = connection.execute("SELECT * FROM feedback_events WHERE dedup_hash=? AND feedback_type!='correct' ORDER BY event_id LIMIT 1", (row["dedup_hash"],)).fetchone()
                 for field in ("feedback_type", "corrected_label", "predicted_label", "spam_probability", "model_version", "submitted_at"):
                     row[field] = first_error[field]
+                row["priority"] = 3 if row["feedback_type"] == "missed_spam" else 2 if abs(row["spam_probability"] - 0.5) >= 0.4 else 1
             variants = connection.execute("SELECT DISTINCT feedback_type, corrected_label FROM feedback_events WHERE dedup_hash=?", (row["dedup_hash"],)).fetchall()
             row["label_conflict"] = int(len(variants) > 1)
-        return rows
+        return sorted(rows, key=lambda row: (-row["priority"], row["submitted_at"]))
 
 
 def pending_events(hashes):
