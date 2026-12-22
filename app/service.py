@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE = Path(os.environ.get("SMS_LOOP_STATE", ROOT / "feedback"))
 MODELS = Path(os.environ.get("SMS_LOOP_MODELS", ROOT / "models"))
 LOCK = threading.RLock()
-EXPORT_FIELDS = ["text", "predicted_label", "spam_probability", "model_version", "feedback_type", "corrected_label", "submitted_at", "dedup_hash", "status", "report_count", "priority"]
+EXPORT_FIELDS = ["text", "predicted_label", "spam_probability", "model_version", "feedback_type", "corrected_label", "submitted_at", "last_submitted_at", "dedup_hash", "status", "report_count", "priority", "label_conflict"]
 
 
 def utcnow():
@@ -42,6 +42,11 @@ def db():
         feedback_type TEXT NOT NULL, corrected_label INTEGER,
         submitted_at TEXT NOT NULL, last_submitted_at TEXT NOT NULL,
         status TEXT NOT NULL, report_count INTEGER NOT NULL, priority INTEGER NOT NULL)""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS feedback_events (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT, dedup_hash TEXT NOT NULL,
+        feedback_type TEXT NOT NULL, corrected_label INTEGER,
+        predicted_label INTEGER NOT NULL, spam_probability REAL NOT NULL,
+        model_version TEXT NOT NULL, submitted_at TEXT NOT NULL)""")
     return connection
 
 
@@ -71,7 +76,7 @@ def model_predict(text):
     elif meta["kind"] == "joblib":
         import joblib  # optional, required only for a trained model
         model_path = (MODELS / meta["file"]).resolve()
-        if not model_path.is_relative_to(MODELS.resolve()):
+        if not within_models(model_path):
             raise ValueError("模型路径必须在 models/ 内")
         if hashlib.sha256(model_path.read_bytes()).hexdigest() != meta["sha256"]:
             raise ValueError("模型文件哈希不匹配")
@@ -107,6 +112,7 @@ def submit(payload):
     now = utcnow()
     with LOCK, db() as connection:
         existing = connection.execute("SELECT report_count FROM feedback WHERE dedup_hash=?", (key,)).fetchone()
+        connection.execute("INSERT INTO feedback_events (dedup_hash,feedback_type,corrected_label,predicted_label,spam_probability,model_version,submitted_at) VALUES (?,?,?,?,?,?,?)", (key, feedback_type, corrected, prediction["label"], prediction["spam_probability"], prediction["model_version"], now))
         if existing:
             connection.execute("UPDATE feedback SET report_count=report_count+1, last_submitted_at=? WHERE dedup_hash=?", (now, key))
             return {"dedup_hash": key, "report_count": existing["report_count"] + 1, "duplicate": True}
@@ -117,7 +123,29 @@ def submit(payload):
 def pending_rows():
     locked = locked_test_ids()
     with db() as connection:
-        return [dict(row) for row in connection.execute("SELECT * FROM feedback WHERE status='pending_review' AND feedback_type!='correct' ORDER BY priority DESC, submitted_at ASC") if row["dedup_hash"][:16] not in locked]
+        rows = [dict(row) for row in connection.execute("""SELECT * FROM feedback AS f WHERE status='pending_review'
+            AND EXISTS (SELECT 1 FROM feedback_events AS e WHERE e.dedup_hash=f.dedup_hash AND e.feedback_type!='correct')
+            ORDER BY priority DESC, submitted_at ASC""") if row["dedup_hash"][:16] not in locked]
+        for row in rows:
+            if row["feedback_type"] == "correct":
+                first_error = connection.execute("SELECT * FROM feedback_events WHERE dedup_hash=? AND feedback_type!='correct' ORDER BY event_id LIMIT 1", (row["dedup_hash"],)).fetchone()
+                for field in ("feedback_type", "corrected_label", "predicted_label", "spam_probability", "model_version", "submitted_at"):
+                    row[field] = first_error[field]
+            variants = connection.execute("SELECT DISTINCT feedback_type, corrected_label FROM feedback_events WHERE dedup_hash=?", (row["dedup_hash"],)).fetchall()
+            row["label_conflict"] = int(len(variants) > 1)
+        return rows
+
+
+def pending_events(hashes):
+    with db() as connection:
+        return [dict(event) for key in hashes for event in connection.execute("SELECT * FROM feedback_events WHERE dedup_hash=? ORDER BY event_id", (key,))]
+
+
+def within_models(path):
+    try:
+        return os.path.commonpath([str(MODELS.resolve()), str(path.resolve())]) == str(MODELS.resolve())
+    except ValueError:
+        return False
 
 
 def locked_test_ids():
@@ -145,7 +173,7 @@ def switch_model(version, rollback=False):
             raise ValueError("回滚目标尚无锁定测试集验收记录")
         if meta["kind"] == "joblib":
             path = (MODELS / meta["file"]).resolve()
-            if not path.is_relative_to(MODELS.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
+            if not within_models(path) or hashlib.sha256(path.read_bytes()).hexdigest() != meta["sha256"]:
                 raise ValueError("模型文件不存在或哈希不符")
         previous = record["active"]
         record["active"] = version
