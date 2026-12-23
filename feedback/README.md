@@ -16,10 +16,10 @@
 
 `approved` 和 `test_evidence` 必须来自成员一实际完成的锁定测试集评估及达标结论，不能自行填写假记录。`POST /api/models/switch` 输入 `{"version":"model_v001"}`；`POST /api/models/rollback` 输入 `{}`。切换会核对模型文件 SHA256。模型文件不提交 Git。
 
-当前依赖成员一提供模型、版本、SHA256、锁定测试集评估记录、达标结论及训练环境版本；成员四负责核对指标并更新报告。网页可先用合成短信演示流程。
+成员一已交付 `model_v001`：`work/member1` 提交 `564a175` 的 `results/model_v001/manifest.json` 和 `acceptance.json`（`decision=pass`）。模型文件 SHA256 为 `60ee3954d6371ec74aea5f5790557ed2fa13e74ca4fe77bad7b9d36f7dd15141`。成员三已用合成短信验证加载、预测、切换、回滚与 API，实测值及计时口径见 [接入验证记录](../app/MODEL_V001_INTEGRATION.md)。成员四负责独立复核指标并更新报告。
 
 仅做演示时使用 `python -m app.export_round --round demo`；按目前“只看最终模型效果”的阶段安排，R1/R2/R3 对照实验暂不开展。将来若开展反馈轮次且产生真实待复核反馈，再使用对应 `--round` 导出。导出清单另含反馈时间窗口、当前模型版本和服务 commit。同一条待复核反馈可能出现在不同轮次的导出中，成员一应按批次号与 `dedup_hash` 核对。
 
-模型路径检查已改成兼容 Python 3.7 的写法。当前开发机仅有 Python 3.10，尚未在成员一的 3.7.8 环境实测正式模型；接入前需确认运行服务的同一个 Python 环境中安装了 `joblib` 和与模型兼容的 `scikit-learn`。
+模型路径检查兼容 Python 3.7；正式模型接入在本机 Python 3.10.11 隔离环境验证。训练环境是 Python 3.10.22，scikit-learn、joblib、numpy、scipy、threadpoolctl 的版本均已对齐。启动服务时须使用同一隔离环境的 Python；本机命令为 `& 'feedback\.venv\Scripts\python.exe' -m app.service`。本机普通 `python` 命令当前指向不可用的 WindowsApps 别名。
 
-收到成员一的模型后，先核对 manifest 和文件哈希，再在**运行服务的同一个 Python 环境**安装 manifest 指定版本的 `joblib`、`scikit-learn`。运行 `python -m app.model_smoke --manifest <成员一的manifest路径> --model models/model_v001.joblib`，脚本会核对版本、SHA256、`classes_`、合成短信预测，并报告预热后单条 `predict_proba` 的时延。脚本不读取真实短信。通过后再登记本地 `models.json`、切换、回滚，并把真实结果交成员四。当前 GitHub 尚无该模型 manifest，不能提前填写已接入结果。
+在其他电脑复现时，先私下获取模型文件，核对 manifest 和文件哈希，再在**运行服务的同一个 Python 环境**安装 manifest 指定版本的依赖。运行 `python -m app.model_smoke --manifest <成员一的manifest路径> --model models/model_v001.joblib`，脚本会核对版本、SHA256、`classes_`、合成短信预测，并报告预热后单条 `predict_proba` 的时延。脚本不读取真实短信。确认成员一的验收结论后，才在本地 `models.json` 登记并切换。

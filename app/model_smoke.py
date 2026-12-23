@@ -5,6 +5,7 @@ Run only after member 1 supplies the private joblib file and public manifest.
 import argparse
 import hashlib
 import json
+import os
 import platform
 import statistics
 import sys
@@ -43,13 +44,22 @@ def main():
     if actual != expected:
         parser.error("模型文件 SHA256 与 manifest 不一致")
     import joblib
+    import numpy
+    import scipy
     import sklearn
+    import threadpoolctl
 
     expected_env = manifest.get("environment", {})
-    actual_env = {"python": platform.python_version(), "scikit_learn": sklearn.__version__, "joblib": joblib.__version__}
+    actual_env = {"python": platform.python_version(), "scikit_learn": sklearn.__version__,
+                  "joblib": joblib.__version__, "numpy": numpy.__version__,
+                  "scipy": scipy.__version__, "threadpoolctl": threadpoolctl.__version__}
     for key, actual_version in actual_env.items():
         recorded = str(expected_env.get(key, ""))
-        if recorded and recorded != actual_version:
+        if key == "python" and recorded:
+            compatible = recorded.split(".")[:2] == actual_version.split(".")[:2]
+        else:
+            compatible = not recorded or recorded == actual_version
+        if not compatible:
             parser.error("{} 版本不一致：manifest={}，本机={}".format(key, recorded, actual_version))
     model = joblib.load(args.model)  # only load the trusted handoff after hash check
     classes = list(model.classes_)
@@ -72,7 +82,8 @@ def main():
         model.predict_proba([EXAMPLES[0]])
         timings.append((time.perf_counter() - start) * 1000)
     print(json.dumps({"model_sha256": actual, "environment": actual_env,
-                      "hardware": platform.platform(), "timing_scope": "warm single-text predict_proba only",
+                      "hardware": {"platform": platform.platform(), "processor": platform.processor(), "logical_cpus": os.cpu_count()},
+                      "timing_scope": "warm single-text predict_proba only",
                       "repeats": args.repeats, "mean_ms": statistics.mean(timings),
                       "median_ms": statistics.median(timings), "predictions": predictions}, ensure_ascii=False, indent=2))
 

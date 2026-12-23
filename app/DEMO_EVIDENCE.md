@@ -8,6 +8,6 @@
 | 反馈与队列 | 提交 false_alarm、修正标签 0；队列显示一条待复核记录，次数 1 | [反馈与队列](../output/playwright/02_feedback_queue.png) |
 | CSV 导出预览 | 页面通过 `/api/feedback/export` 读取 CSV，显示表头及上述合成样本 | [CSV 预览](../output/playwright/03_csv_export_preview.png) |
 
-截图只能证明演示服务的页面流程，不能作为真实模型效果或真实反馈批次。按轮次导出和冲突明细已使用合成数据通过命令验证；正式模型版本切换与回滚仍需成员二提供模型文件、SHA256、依赖版本及锁定测试集达标记录。
+这些早期截图只能证明 `demo-v1` 的页面流程，不能作为真实模型效果或真实反馈批次。按轮次导出和冲突明细已使用合成数据通过命令验证。成员一随后交付正式模型；正式接入与切换、回滚的实测证据见 [model_v001 接入记录](MODEL_V001_INTEGRATION.md)。
 
 复演：在仓库根目录运行 `python -m app.service`，打开 http://127.0.0.1:8000；只使用合成短信。正式导出使用 `python -m app.export_round --round R1`，生成的两个 CSV 和 manifest 只私下交成员一。
