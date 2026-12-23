@@ -1,0 +1,2 @@
+round,strategy,dataset_version,model_version,added_samples,accuracy,spam_precision,spam_recall,spam_f1,normal_fpr,tn,fp,fn,tp,threshold,latency_ms,model_sha256,config_path,code_commit,evidence_path,test_used_for_training,test_used_for_selection,notes
+R0,baseline,data_v001,model_v001,0,0.949313,0.939266,0.976505,0.957523,0.089027,440,43,16,665,0.5,0.3032,60ee3954d6371ec74aea5f5790557ed2fa13e74ca4fe77bad7b9d36f7dd15141,configs/model_v001.json,8bf1a81bc4083e0a3db393ce4616f5fb3906e5c8,results/model_v001/manifest.json,no,no,locked test final evaluation
